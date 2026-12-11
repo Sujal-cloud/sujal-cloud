@@ -14,8 +14,8 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - run: npm install --no-save --no-package-lock simple-icons@16
@@ -23,6 +23,33 @@ jobs:
       - id: refresh
         continue-on-error: true
         run: node scripts/update-stats.mjs
+      - name: Validate and report fetched statistics
+        if: steps.refresh.outcome == 'success'
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const d = JSON.parse(fs.readFileSync('data/stats.json','utf8'));
+          for (const k of ['lc','gfg']) {
+            const p = d[k];
+            if (!Number.isInteger(p?.total) || p.total < 0 || !p.updated) throw Error('Invalid '+k+' data');
+            console.log(k + ': ' + p.total + ' solved; updated ' + p.updated);
+            console.log(JSON.stringify(p.counts));
+          }
+          console.log('Combined: ' + (d.lc.total+d.gfg.total));
+          if (!d.lc.calendar || typeof d.lc.calendar !== 'object' || Array.isArray(d.lc.calendar)) throw Error('Invalid calendar');
+          JS
+          python -c "import xml.etree.ElementTree as E; [E.parse(p) for p in ['assets/coding-stats.svg','assets/leetcode-heatmap.svg']]"
+      - name: Upload dashboard preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coding-dashboard
+          path: |
+            assets/coding-stats.svg
+            assets/leetcode-heatmap.svg
+            data/stats.json
+          if-no-files-found: error
+          retention-days: 14
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
