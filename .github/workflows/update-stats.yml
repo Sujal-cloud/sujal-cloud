@@ -1,5 +1,7 @@
 name: Refresh coding statistics
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '17 */6 * * *'
@@ -16,10 +18,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/update-stats.mjs
-      - run: |
+      - run: npm install --no-save --no-package-lock simple-icons@16
+      - run: node --check scripts/update-stats.mjs
+      - id: refresh
+        continue-on-error: true
+        run: node scripts/update-stats.mjs
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/coding-stats.svg assets/leetcode-heatmap.svg data/stats.json
           git diff --cached --quiet || git commit -m "Refresh coding statistics"
           git push
+      - if: steps.refresh.outcome == 'failure'
+        run: exit 1
