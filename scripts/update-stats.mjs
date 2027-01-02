@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
+import { getJson as get } from './fetch-json.mjs';
 import { siLeetcode, siGeeksforgeeks } from 'simple-icons';
-const get=async(url,options={})=>{const r=await fetch(url,{...options,signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json()};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const valid=n=>Number.isInteger(n)&&n>=0;
 let failures=0;

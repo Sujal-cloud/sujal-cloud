@@ -20,6 +20,7 @@ jobs:
           node-version: '22'
       - run: npm install --no-save --no-package-lock simple-icons@16
       - run: node --check scripts/update-stats.mjs
+      - run: node --test scripts/fetch-json.test.mjs
       - id: refresh
         continue-on-error: true
         run: node scripts/update-stats.mjs
